@@ -1,0 +1,13 @@
+xarray
+netCDF4
+h5netcdf
+dask
+numpy
+pandas
+scipy
+statsmodels
+matplotlib
+cartopy
+cdsapi
+jupyter
+Pillow

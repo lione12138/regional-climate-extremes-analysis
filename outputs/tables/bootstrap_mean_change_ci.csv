@@ -1,0 +1,3 @@
+variable,annual_aggregation,bootstrap_change_mean,bootstrap_change_ci05,bootstrap_change_ci95
+tas,mean,3.1989394349359506,2.9028598743128367,3.4875419799323977
+pr,sum,10.899996154699302,-72.0107977362028,94.97466178580632

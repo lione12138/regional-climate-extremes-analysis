@@ -1,0 +1,5 @@
+return_period_years,return_level_mm_day,period
+10,38.31444355812519,Historical
+20,42.122326201251106,Historical
+10,43.474893848352224,Future
+20,47.13847904618501,Future

@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Local credentials and environment files
+.env
+.cdsapirc
+
+# Downloaded and generated climate data
+data/raw/
+data/interim/
+data/processed/
+
+# Local tooling
+.DS_Store
+Thumbs.db

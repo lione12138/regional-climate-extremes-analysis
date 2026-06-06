@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMIP6 Climate Scenario Analysis</title>
+  <style>
+    :root {
+      --blue: #1e64c8;
+      --yellow: #ffd200;
+      --ink: #202020;
+      --muted: #666;
+      --line: #d9dde6;
+      --pale: #e9f0fa;
+      --warm: #b24745;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #eef2f7;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      padding: 18px;
+    }
+    .deck {
+      position: relative;
+      width: min(96vw, 1280px);
+      aspect-ratio: 16 / 9;
+      background: white;
+      box-shadow: 0 18px 55px rgba(20, 40, 80, 0.22);
+      overflow: hidden;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      grid-template-rows: auto 1fr auto;
+      padding: 38px 54px 26px;
+      background:
+        linear-gradient(90deg, var(--blue) 0 10px, transparent 10px),
+        linear-gradient(180deg, rgba(30, 100, 200, 0.08), rgba(255,255,255,0) 24%);
+    }
+    .slide.active { display: grid; }
+    .title {
+      grid-template-columns: 38% 62%;
+      grid-template-rows: 1fr;
+      padding: 0;
+      background: white;
+    }
+    .title .left {
+      background: var(--blue);
+      color: white;
+      padding: 48px 38px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .title .right {
+      padding: 92px 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .brand { font-size: 24px; font-weight: 800; }
+    .brand small { display: block; font-size: 13px; font-weight: 400; margin-top: 8px; color: rgba(255,255,255,0.85); }
+    h1 { margin: 0; font-size: 52px; line-height: 1.04; letter-spacing: 0; }
+    h2 { margin: 0; font-size: 34px; line-height: 1.08; letter-spacing: 0; }
+    h3 { margin: 0 0 10px; color: var(--blue); font-size: 20px; }
+    .subtitle { margin: 22px 0 0; color: var(--muted); font-size: 21px; line-height: 1.35; }
+    .eyebrow { color: var(--blue); font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 3px solid var(--yellow);
+      padding-bottom: 12px;
+    }
+    .section { color: var(--blue); font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 8px; white-space: nowrap; }
+    .content { min-height: 0; padding-top: 22px; }
+    .footer { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; padding-top: 8px; }
+    .progress { width: 180px; height: 5px; background: var(--line); }
+    .progress span { display: block; height: 100%; background: var(--blue); width: var(--pct); }
+    .grid-2 { display: grid; grid-template-columns: 0.92fr 1.25fr; gap: 28px; height: 100%; align-items: center; }
+    .grid-2.equal { grid-template-columns: 1fr 1fr; }
+    .figure {
+      position: relative;
+      border: 1px solid var(--line);
+      background: white;
+      height: 100%;
+      min-height: 410px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .figure img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .figure.cover img { object-fit: cover; }
+    .figure.setup-map { height: 470px; min-height: 0; align-self: center; }
+    .bullets { margin: 0; padding: 0; list-style: none; display: grid; gap: 15px; font-size: 22px; line-height: 1.25; }
+    .bullets li { position: relative; padding-left: 24px; }
+    .bullets li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 9px; height: 9px; background: var(--yellow); border: 2px solid var(--blue); }
+    strong { color: var(--blue); font-weight: 800; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 18px; }
+    .metric { background: var(--pale); border-top: 6px solid var(--blue); padding: 16px; min-height: 122px; }
+    .metric .value { color: var(--blue); font-size: 30px; font-weight: 800; margin-bottom: 8px; }
+    .metric .label { font-size: 15px; line-height: 1.25; }
+    .temperature-layout { display: grid; grid-template-columns: 34% 66%; gap: 26px; height: 100%; align-items: stretch; }
+    .stacked-metrics { display: grid; gap: 12px; }
+    .stacked-metrics .metric { min-height: 112px; padding: 14px 15px; }
+    .stacked-metrics .metric .value { font-size: 28px; margin-bottom: 6px; }
+    .stacked-metrics .metric .label { font-size: 14px; line-height: 1.3; }
+    .interpretation-note { margin-top: 14px; padding: 13px 14px; background: #fff7cc; border-left: 5px solid var(--yellow); font-size: 15px; line-height: 1.35; }
+    .caption { color: var(--muted); font-size: 12px; margin-top: 7px; line-height: 1.25; }
+    .precip-layout { display: grid; grid-template-columns: 62% 38%; gap: 26px; height: 100%; align-items: stretch; }
+    .precip-layout .stacked-metrics .metric { min-height: 126px; }
+    .takeaway { margin-top: 12px; padding: 11px 13px; background: #fff7cc; border-left: 5px solid var(--yellow); font-size: 14px; line-height: 1.35; }
+    .confidence-subtitle { margin: 0 0 16px; color: var(--muted); font-size: 19px; }
+    .confidence-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .confidence-card { border: 1px solid var(--line); border-top: 7px solid var(--blue); background: white; padding: 18px; min-height: 278px; }
+    .confidence-card.moderate { border-top-color: #5c91c5; }
+    .confidence-card.low { border-top-color: #9aa8ba; background: #f8f9fb; }
+    .confidence-label { color: var(--muted); font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+    .confidence-card h3 { font-size: 22px; margin-bottom: 12px; }
+    .confidence-card p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.35; }
+    .limitation-box { margin-top: 18px; padding: 14px 16px; background: #fff7cc; border-left: 5px solid var(--yellow); font-size: 16px; line-height: 1.35; }
+    .next-step-line { margin-top: 10px; color: var(--muted); font-size: 15px; }
+    .implication-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .implication-card { border: 1px solid var(--line); border-top: 7px solid var(--blue); background: white; padding: 18px; min-height: 340px; }
+    .implication-card h3 { font-size: 23px; margin-bottom: 14px; }
+    .chain-item { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+    .chain-item:first-of-type { border-top: 0; padding-top: 0; }
+    .chain-label { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+    .chain-text { font-size: 16px; line-height: 1.3; color: var(--ink); }
+    .implication-next { margin-top: 16px; padding: 13px 15px; background: #fff7cc; border-left: 5px solid var(--yellow); font-size: 16px; line-height: 1.35; }
+    .conclusion-layout { display: grid; grid-template-columns: 45% 55%; gap: 26px; height: 100%; align-items: start; }
+    .main-conclusion {
+      background: var(--blue);
+      color: white;
+      padding: 26px;
+      min-height: 350px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .main-conclusion h3 { color: white; font-size: 22px; margin-bottom: 18px; }
+    .main-conclusion p { margin: 0; font-size: 27px; line-height: 1.22; font-weight: 800; }
+    .main-conclusion strong { color: white; }
+    .takeaway-stack { display: grid; gap: 13px; }
+    .takeaway-card { border: 1px solid var(--line); border-left: 6px solid var(--blue); background: white; padding: 15px 17px; min-height: 88px; }
+    .takeaway-card h3 { margin-bottom: 6px; font-size: 20px; }
+    .takeaway-card p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.3; }
+    .conclusion-next { margin-top: 16px; padding: 14px 16px; background: #fff7cc; border-left: 5px solid var(--yellow); font-size: 16px; line-height: 1.35; }
+    .scope-line { margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .note { margin-top: 16px; padding: 10px 13px; background: #fff7cc; border-left: 5px solid var(--yellow); font-size: 15px; line-height: 1.35; }
+    .workflow-subtitle { margin: 0 0 12px; color: var(--muted); font-size: 19px; line-height: 1.25; }
+    .workflow-canvas { position: relative; height: 430px; margin-top: 4px; }
+    .workflow-arrows { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .workflow-arrows path { fill: none; stroke: var(--blue); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .workflow-arrows marker path { fill: var(--blue); stroke: none; }
+    .flow-node {
+      position: absolute;
+      z-index: 1;
+      border: 1px solid var(--line);
+      border-top: 6px solid var(--blue);
+      background: white;
+      padding: 14px 14px 12px;
+      min-height: 138px;
+      box-shadow: 0 8px 18px rgba(30, 60, 110, 0.07);
+    }
+    .flow-node h3 { margin-bottom: 9px; font-size: 18px; }
+    .flow-node ul { margin: 0; padding-left: 17px; color: var(--muted); font-size: 13px; line-height: 1.32; }
+    .flow-node li { margin-bottom: 4px; }
+    .flow-node.data { left: 0; top: 126px; width: 20%; min-height: 185px; }
+    .flow-node.preprocess { left: 24%; top: 126px; width: 18.5%; min-height: 185px; }
+    .flow-node.mean { left: 47%; top: 34px; width: 22%; }
+    .flow-node.extreme { left: 47%; top: 262px; width: 22%; }
+    .flow-node.interpretation { left: 77%; top: 126px; width: 23%; min-height: 185px; background: #fffdf0; }
+    table { width: 100%; border-collapse: collapse; font-size: 18px; }
+    th { background: var(--blue); color: white; text-align: left; padding: 10px; }
+    td { padding: 10px; border-bottom: 1px solid var(--line); }
+    td:last-child { font-weight: 700; color: var(--blue); }
+    .callout {
+      background: var(--blue);
+      color: white;
+      padding: 24px;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .callout h3 { color: white; font-size: 22px; }
+    .callout p { margin: 0; font-size: 28px; line-height: 1.22; font-weight: 800; }
+    .extreme-layout { display: grid; grid-template-columns: 30% 70%; gap: 24px; height: 100%; align-items: stretch; }
+    .method-box { border: 1px solid var(--line); border-top: 6px solid var(--blue); background: white; padding: 18px; align-self: start; }
+    .method-step { margin-bottom: 16px; }
+    .method-step strong { display: block; margin-bottom: 4px; }
+    .method-step span { color: var(--muted); font-size: 14px; line-height: 1.3; }
+    .figure-stack { display: grid; grid-template-rows: 1fr 1fr; gap: 14px; min-height: 0; }
+    .figure-stack.gev-figures { grid-template-rows: 1.05fr 0.72fr; gap: 12px; height: 455px; align-self: center; }
+    .figure.small { min-height: 0; height: 100%; }
+    .key-result { margin-top: 14px; padding: 11px 12px; background: var(--pale); border-left: 5px solid var(--blue); font-size: 14px; line-height: 1.35; }
+    .controls { position: fixed; right: 18px; bottom: 14px; display: flex; gap: 8px; z-index: 20; }
+    .controls button { border: 0; background: var(--blue); color: white; padding: 9px 13px; font-size: 14px; cursor: pointer; }
+    @media print {
+      body { display: block; padding: 0; background: white; }
+      .deck { width: 100vw; box-shadow: none; }
+      .slide { position: relative; display: grid !important; width: 100vw; height: 56.25vw; page-break-after: always; }
+      .controls { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <section class="slide title active">
+      <div class="left">
+        <div class="brand">Ghent University<small>Exploratory PhD task presentation</small></div>
+        <div>
+          <div style="width: 86px; height: 9px; background: var(--yellow); margin-bottom: 18px;"></div>
+          <p style="font-size: 19px; line-height: 1.35; margin: 0;">CMIP6 daily climate analysis<br>Historical + SSP3-7.0</p>
+        </div>
+      </div>
+      <div class="right">
+        <div class="eyebrow">Integrated water service adaptation</div>
+        <h1>Climate Change Signals over Northern Italy</h1>
+        <p class="subtitle">Exploratory analysis using MRI-ESM2-0 daily temperature and precipitation.</p>
+        <p class="subtitle" style="font-size: 18px; color: var(--ink);">Main message: the clearest signal is <strong>warming</strong>; precipitation change appears more through <strong>variability and extremes</strong> than annual totals.</p>
+        <p class="subtitle" style="font-size: 16px; color: var(--ink);"><strong>Liuhuang Luo</strong><br>Region: 43-46 N, 10-13 E</p>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="header"><h2>Task, Data, and Study Region</h2><div class="section">01 / Setup</div></div>
+      <div class="content grid-2">
+        <div>
+          <ul class="bullets">
+            <li><strong>Historical experiment:</strong> 1990-2014</li>
+            <li><strong>SSP3-7.0:</strong> 2071-2100 and 2091-2100</li>
+            <li><strong>Model:</strong> MRI-ESM2-0, r1i1p1f1, gn grid</li>
+            <li><strong>Frequency:</strong> daily outputs</li>
+            <li><strong>Variables:</strong> tas and pr</li>
+          </ul>
+          <div class="note"><strong>tas</strong> = near-surface air temperature; <strong>pr</strong> = precipitation flux.</div>
+        </div>
+        <div class="figure setup-map"><img src="../../outputs/maps/study_region_map.png" alt="Study region map"></div>
+      </div>
+      <div class="footer"><span>Historical and scenario experiments are kept conceptually separate</span><div class="progress"><span></span></div></div>
+    </section>
+
+    <section class="slide">
+      <div class="header"><h2>Workflow</h2><div class="section">02 / Method</div></div>
+      <div class="content">
+        <p class="workflow-subtitle">From CMIP6 daily outputs to climate indicators for water-service adaptation</p>
+        <div class="workflow-canvas">
+          <svg class="workflow-arrows" viewBox="0 0 1000 430" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+                <path d="M 0 0 L 10 4 L 0 8 z"></path>
+              </marker>
+            </defs>
+            <path d="M 200 215 L 240 215" marker-end="url(#arrowhead)"></path>
+            <path d="M 425 215 C 445 215, 448 116, 470 116" marker-end="url(#arrowhead)"></path>
+            <path d="M 425 215 C 445 215, 448 344, 470 344" marker-end="url(#arrowhead)"></path>
+            <path d="M 690 116 C 730 116, 735 215, 770 215" marker-end="url(#arrowhead)"></path>
+            <path d="M 690 344 C 730 344, 735 215, 770 215" marker-end="url(#arrowhead)"></path>
+          </svg>
+          <div class="flow-node data">
+            <h3>Data input</h3>
+            <ul>
+              <li>MRI-ESM2-0 daily <strong>tas</strong> and <strong>pr</strong></li>
+              <li><strong>historical 1990-2014</strong></li>
+              <li><strong>SSP3-7.0</strong> 2071-2100 and 2091-2100</li>
+            </ul>
+          </div>
+          <div class="flow-node preprocess">
+            <h3>Preprocessing</h3>
+            <ul>
+              <li>Unit conversion</li>
+              <li>Spatial subset: 43-46 N, 10-13 E</li>
+              <li>Cosine-latitude weighted <strong>regional daily series</strong></li>
+            </ul>
+          </div>
+          <div class="flow-node mean">
+            <h3>Mean climate analysis</h3>
+            <ul>
+              <li>Compare 1990-2014 and 2091-2100</li>
+              <li>Annual, monthly and distributional changes</li>
+              <li>Temperature and precipitation</li>
+            </ul>
+          </div>
+          <div class="flow-node extreme">
+            <h3>Extreme analysis</h3>
+            <ul>
+              <li>Use 2071-2100 daily precipitation</li>
+              <li>Extract annual maximum daily precipitation</li>
+              <li>Fit <strong>annual maxima + GEV</strong></li>
+            </ul>
+          </div>
+          <div class="flow-node interpretation">
+            <h3>Interpretation</h3>
+            <ul>
+              <li>Assess statistical evidence and uncertainty</li>
+              <li>Keep single-model limits explicit</li>
+              <li>Translate indicators into <strong>water-service implications</strong></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Two outputs: mean-climate change and extreme-precipitation change</span><div class="progress"><span></span></div></div>
+    </section>
+
+    <section class="slide">
+      <div class="header"><h2>Temperature: Robust Warming Signal</h2><div class="section">03 / Results</div></div>
+      <div class="content temperature-layout">
+        <div>
+          <div class="stacked-metrics">
+            <div class="metric"><div class="value">about +3.2 °C</div><div class="label"><strong>Annual mean temperature</strong><br>13.91 → 17.11 °C</div></div>
+            <div class="metric"><div class="value">12 / 12 months</div><div class="label"><strong>Future period is warmer</strong><br>Consistent seasonal signal</div></div>
+            <div class="metric"><div class="value">Clear annual signal</div><div class="label">Annual aggregates support warming; daily distributions are used as supporting evidence.</div></div>
+          </div>
+          <div class="interpretation-note"><strong>Interpretation:</strong> in this single-model analysis, temperature change is the <strong>most stable climate signal</strong> and may increase evaporative demand and seasonal water-service pressure.</div>
+        </div>
+        <div>
+          <div class="figure"><img src="../../outputs/figures/monthly_temperature_climatology.png" alt="Monthly mean temperature: historical vs SSP3-7.0 late century"></div>
+          <div class="caption">Monthly mean temperature: historical vs SSP3-7.0 late century. Regional cosine-latitude weighted mean over 43-46°N, 10-13°E.</div>
+        </div>
+      </div>
+      <div class="footer"><span>Temperature is the least ambiguous signal in this single-model comparison</span><div class="progress"><span></span></div></div>
+    </section>
+
+    <section class="slide">
+      <div class="header"><h2>Precipitation: Weak Annual Signal, Relevant Seasonal Structure</h2><div class="section">04 / Results</div></div>
+      <div class="content precip-layout">
+        <div>
+          <div class="figure"><img src="../../outputs/figures/monthly_precipitation_climatology.png" alt="Monthly precipitation climatology: historical vs SSP3-7.0 late century"></div>
+          <div class="caption">Monthly precipitation climatology: historical vs SSP3-7.0 late century. Regional cosine-latitude weighted mean over 43-46°N, 10-13°E; annual totals are computed from daily precipitation after unit conversion.</div>
+        </div>
+        <div>
+          <div class="stacked-metrics">
+            <div class="metric"><div class="value">+1.3%</div><div class="label"><strong>Annual total precipitation</strong><br>779 → 789 mm/year<br><strong>Not statistically significant</strong></div></div>
+            <div class="metric"><div class="value">Seasonal structure</div><div class="label">Monthly changes are not uniform; annual totals can hide compensation.</div></div>
+            <div class="metric"><div class="value">Operational meaning</div><div class="label">Risk depends on <strong>timing, variability and extremes</strong>, not only annual totals.</div></div>
+          </div>
+          <div class="takeaway"><strong>Takeaway:</strong> precipitation does not show a robust annual-total increase in this single-model analysis. The more relevant signal is how rainfall is redistributed across seasons and extremes.</div>
+        </div>
+      </div>
+      <div class="footer"><span>Weak annual-total signal does not mean weak water-service relevance</span><div class="progress"><span></span></div></div>
+    </section>
+
+    <section class="slide">
+      <div class="header"><h2>Projected Changes in Precipitation Extremes</h2><div class="section">05 / Extremes</div></div>
+      <div class="content extreme-layout">
+        <div>
+          <div class="method-box">
+            <h3>Extreme precipitation analysis</h3>
+            <div class="method-step"><strong>1. Annual maxima</strong><span>Daily precipitation was aggregated into annual maximum daily precipitation.</span></div>
+            <div class="method-step"><strong>2. GEV fit</strong><span>GEV distributions were fitted separately for 1990-2014 and 2071-2100 using maximum likelihood estimation.</span></div>
+            <div class="method-step"><strong>3. Return levels</strong><span>10-year and 20-year return levels were estimated and compared.</span></div>
+            <div class="note" style="font-size: 12px;">Block maxima approach, single CMIP6 model, regional mean precipitation.</div>
+          </div>
+          <div class="key-result">
+            <strong>Key result</strong><br>
+            10-year RL: <strong>38.3 → 43.5 mm/day</strong><br>
+            20-year RL: <strong>42.1 → 47.1 mm/day</strong>
+          </div>
+        </div>
+        <div class="figure-stack gev-figures">
+          <div class="figure small"><img src="../../outputs/figures/annual_max_precipitation_boxplot.png" alt="Annual maximum daily precipitation comparison"></div>
+          <div class="figure small"><img src="../../outputs/figures/gev_return_level_comparison_10-20yr.png" alt="10-year and 20-year GEV return level comparison"></div>
+        </div>
+      </div>
+      <div class="footer"><span>Single-model, short-sample estimates. Return levels are indicative rather than definitive.</span><div class="progress"><span></span></div></div>
+    </section>
+
+    <section class="slide">
+      <div class="header"><h2>Confidence and Limitations</h2><div class="section">06 / Interpretation</div></div>
+      <div class="content">
+        <p class="confidence-subtitle">The signals are not equally robust in a single-model analysis.</p>
+        <div class="confidence-grid">
+          <div class="confidence-card">
+            <div class="confidence-label">High confidence</div>
+            <h3>Robust warming</h3>
+            <p>Annual mean temperature increases clearly. The warming signal appears across all months and is less sensitive to the statistical method.</p>
+          </div>
+          <div class="confidence-card moderate">
+            <div class="confidence-label">Moderate confidence</div>
+            <h3>Possible increase in extremes</h3>
+            <p>Annual maximum precipitation and 10-year / 20-year return levels suggest intensification, but estimates remain indicative because annual-maximum samples are short.</p>
+          </div>
+          <div class="confidence-card low">
+            <div class="confidence-label">Low confidence</div>
+            <h3>Annual precipitation total</h3>
+            <p>Annual-total precipitation shows only weak change and is not statistically significant. Daily precipitation changes should be interpreted through aggregated or extreme metrics rather than raw daily p-values.</p>
+          </div>
+        </div>
+        <div class="limitation-box"><strong>Limitations:</strong> single CMIP6 model; short and unequal analysis periods; autocorrelation in daily data; longer return-period estimates not emphasized; no multi-model uncertainty assessment yet.</div>
+        <div class="next-step-line"><strong>Next step:</strong> extend to a multi-model ensemble and translate climate indicators into water-service stress metrics.</div>
+      </div>
+      <div class="footer"><span>The main result is also which changes are robust enough to guide interpretation</span><div class="progress"><span></span></div></div>
+    </section>
+
+    <section class="slide">
+      <div class="header"><h2>From Climate Signals to Water-Service Stress Indicators</h2><div class="section">07 / Adaptation</div></div>
+      <div class="content">
+        <div class="implication-grid">
+          <div class="implication-card">
+            <h3>Warming</h3>
+            <div class="chain-item">
+              <div class="chain-label">Climate signal</div>
+              <div class="chain-text"><strong>about +3.2 °C</strong> annual mean temperature</div>
+            </div>
+            <div class="chain-item">
+              <div class="chain-label">Operational pressure</div>
+              <div class="chain-text">Higher evaporative demand and seasonal stress</div>
+            </div>
+            <div class="chain-item">
+              <div class="chain-label">Adaptation question</div>
+              <div class="chain-text">How may demand, losses and drought-period pressure change?</div>
+            </div>
+          </div>
+          <div class="implication-card">
+            <h3>Annual precipitation</h3>
+            <div class="chain-item">
+              <div class="chain-label">Climate signal</div>
+              <div class="chain-text"><strong>+1.3%, not statistically significant</strong></div>
+            </div>
+            <div class="chain-item">
+              <div class="chain-label">Operational pressure</div>
+              <div class="chain-text">Annual totals alone are insufficient for planning</div>
+            </div>
+            <div class="chain-item">
+              <div class="chain-label">Adaptation question</div>
+              <div class="chain-text">Which seasonal shifts matter for storage and supply planning?</div>
+            </div>
+          </div>
+          <div class="implication-card">
+            <h3>Precipitation extremes</h3>
+            <div class="chain-item">
+              <div class="chain-label">Climate signal</div>
+              <div class="chain-text">Higher <strong>10-year and 20-year return levels</strong></div>
+            </div>
+            <div class="chain-item">
+              <div class="chain-label">Operational pressure</div>
+              <div class="chain-text">Drainage and combined sewer stress may increase</div>
+            </div>
+            <div class="chain-item">
+              <div class="chain-label">Adaptation question</div>
+              <div class="chain-text">Which design thresholds become more frequently exceeded?</div>
+            </div>
+          </div>
+        </div>
+        <div class="implication-next"><strong>Application focus:</strong> the most useful indicators for water-service adaptation are not annual means alone, but <strong>demand stress</strong>, <strong>drainage exceedance</strong> and <strong>seasonal storage</strong> pressure.</div>
+      </div>
+      <div class="footer"><span>Implications are first-pass indicators, not final design values</span><div class="progress"><span></span></div></div>
+    </section>
+
+    <section class="slide">
+      <div class="header"><h2>Conclusion: From Climate Signals to Adaptation Screening</h2><div class="section">08 / Close</div></div>
+      <div class="content conclusion-layout">
+        <div class="main-conclusion">
+          <h3>Main conclusion</h3>
+          <p>In this single-model analysis, <strong>warming is the most robust signal</strong>.<br><br>For precipitation, adaptation relevance appears more through seasonal structure and possible daily-extreme intensification than through annual totals.</p>
+        </div>
+        <div>
+          <div class="takeaway-stack">
+            <div class="takeaway-card">
+              <h3>Robust signal</h3>
+              <p>Annual mean temperature increases by <strong>about +3.2 °C</strong>.</p>
+            </div>
+            <div class="takeaway-card">
+              <h3>Weak annual rainfall signal</h3>
+              <p>Annual precipitation changes by only <strong>+1.3%</strong> and is <strong>not statistically significant</strong>.</p>
+            </div>
+            <div class="takeaway-card">
+              <h3>Indicative extreme signal</h3>
+              <p>Annual maximum daily precipitation increases by <strong>+14.6%</strong>, while GEV return levels should be interpreted cautiously.</p>
+            </div>
+          </div>
+          <div class="conclusion-next"><strong>Next step:</strong> extend to a <strong>multi-model ensemble</strong> and translate selected climate indicators into <strong>water-service stress metrics</strong>.</div>
+          <div class="scope-line"><strong>Scope:</strong> reproducible single-model workflow demonstration, not a final robust projection.</div>
+        </div>
+      </div>
+      <div class="footer"><span>Reproducible workflow, cautious interpretation, adaptation-oriented indicators</span><div class="progress"><span></span></div></div>
+    </section>
+  </main>
+
+  <div class="controls"><button id="prev">Previous</button><button id="next">Next</button></div>
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const bars = Array.from(document.querySelectorAll(".progress span"));
+    let current = 0;
+    function show(index) {
+      current = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+      bars.forEach(bar => bar.style.setProperty("--pct", `${((current + 1) / slides.length) * 100}%`));
+      document.title = `Slide ${current + 1}/${slides.length} - CMIP6 Climate Scenario Analysis`;
+    }
+    document.getElementById("prev").addEventListener("click", () => show(current - 1));
+    document.getElementById("next").addEventListener("click", () => show(current + 1));
+    window.addEventListener("keydown", event => {
+      if (["ArrowRight", "PageDown", " "].includes(event.key)) { event.preventDefault(); show(current + 1); }
+      if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); show(current - 1); }
+      if (event.key === "Home") show(0);
+      if (event.key === "End") show(slides.length - 1);
+    });
+    show(0);
+  </script>
+</body>
+</html>
